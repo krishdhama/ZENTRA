@@ -9,24 +9,29 @@ import { CandleData } from "./CandleChart3D";
 
 const Scene = ({ data }: { data: CandleData[] }) => {
   const { theme } = useTheme();
+  const safeData = useMemo(() => data.filter((point) => Number.isFinite(point?.close)), [data]);
 
   // Create customized geometry
   const geometry = useMemo(() => {
+    if (safeData.length === 0) {
+      return new THREE.PlaneGeometry(1, 1, 1, 1);
+    }
+
     // Basic plane geometry: width based on length, depth fixed.
-    const sections = data.length > 1 ? data.length - 1 : 1;
+    const sections = safeData.length > 1 ? safeData.length - 1 : 1;
     const geometry = new THREE.PlaneGeometry(sections * 1.2, 10, sections, 10);
     
     // Displace vertices and set colors
-    const colors = [];
     const positions = geometry.attributes.position.array as Float32Array;
     
     // We basically map X to the sections
     // Y is up/down displacement (Z in plane before rotation)
     // Z is depth (Y in plane before rotation)
     
-    const minClose = Math.min(...data.map(d => d.close));
-    const maxClose = Math.max(...data.map(d => d.close));
+    const minClose = Math.min(...safeData.map((d) => d.close));
+    const maxClose = Math.max(...safeData.map((d) => d.close));
     const range = maxClose - minClose || 1;
+    const maxIndex = safeData.length - 1;
     
     // For each vertex
     const vertexCount = positions.length / 3;
@@ -43,10 +48,10 @@ const Scene = ({ data }: { data: CandleData[] }) => {
       const width = sections * 1.2;
       const normalizedX = (px + width / 2) / width;
       const dataIndexFloat = normalizedX * sections;
-      const dataIndex = Math.floor(Math.min(sections, Math.max(0, dataIndexFloat)));
+      const dataIndex = Math.min(maxIndex, Math.max(0, Math.floor(dataIndexFloat)));
       
-      const prevClose = data[Math.max(0, dataIndex - 1)].close;
-      const currentClose = data[dataIndex].close;
+      const prevClose = safeData[Math.max(0, dataIndex - 1)].close;
+      const currentClose = safeData[dataIndex].close;
       const normalizedPrice = ((currentClose - minClose) / range) * 15 + 2;
       
       // Displacement: if py > 0, it is the 'front/top' of the mountain, if py < 0 it goes down to zero
@@ -67,7 +72,11 @@ const Scene = ({ data }: { data: CandleData[] }) => {
     geometry.computeVertexNormals();
     
     return geometry;
-  }, [data]);
+  }, [safeData]);
+
+  if (safeData.length === 0) {
+    return null;
+  }
 
   return (
     <>
@@ -99,6 +108,10 @@ const Scene = ({ data }: { data: CandleData[] }) => {
 };
 
 export const Mountain3DChart = ({ data }: { data: CandleData[] }) => {
+  if (!data || data.length === 0) {
+    return <div className="w-full h-full min-h-[500px]" />;
+  }
+
   return (
     <div className="w-full h-full min-h-[500px] select-none">
       <Canvas camera={{ position: [0, 15, 20], fov: 45 }}>

@@ -12,7 +12,7 @@ import ScenarioAuth from "@/components/ScenarioAuth";
 import { analyzeTrade, type BehaviorTag, type Trade as EngineTrade } from "@/lib/behaviorEngine";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { GlassCard } from "@/components/ui/GlassCard";
-import { Cpu, ShieldAlert, ArrowUp, ArrowDown, Activity, Zap } from "lucide-react";
+import { Cpu, ShieldAlert, ArrowUp, ArrowDown, Activity, Zap, Brain, Shield, Heart } from "lucide-react";
 
 type ScenarioRow = {
   id: string;
@@ -31,8 +31,41 @@ type DbTrade = {
   score_delta: number | null;
 };
 
-// AI Mentor component with Typewriter effect
-const AIMentor = ({ text }: { text: string }) => {
+// AI Mentor scores type
+type MentorScores = {
+  discipline: number;
+  riskManagement: number;
+  emotionalControl: number;
+};
+
+// Score gauge bar component
+const ScoreGauge = ({ label, value, icon, color }: { label: string; value: number; icon: React.ReactNode; color: string }) => (
+  <div className="flex items-center gap-2">
+    <div className="flex-shrink-0 opacity-60">{icon}</div>
+    <div className="flex-1 min-w-0">
+      <div className="flex items-center justify-between mb-1">
+        <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] truncate">{label}</span>
+        <span className="text-xs font-mono font-bold" style={{ color }}>{value}/10</span>
+      </div>
+      <div className="h-1.5 w-full bg-black/40 rounded-full overflow-hidden">
+        <motion.div
+          className="h-full rounded-full"
+          style={{ backgroundColor: color }}
+          initial={{ width: 0 }}
+          animate={{ width: `${value * 10}%` }}
+          transition={{ type: "spring", stiffness: 50, damping: 15, delay: 0.3 }}
+        />
+      </div>
+    </div>
+  </div>
+);
+
+// AI Mentor component with Typewriter effect + structured output
+const AIMentor = ({ text, isLoading, mentorData }: {
+  text: string;
+  isLoading: boolean;
+  mentorData: { mistake: string | null; reason: string | null; fix: string | null; scores: MentorScores } | null;
+}) => {
   const [displayedText, setDisplayedText] = React.useState("");
 
   React.useEffect(() => {
@@ -43,18 +76,81 @@ const AIMentor = ({ text }: { text: string }) => {
       setDisplayedText((prev) => prev + (i === 0 ? "" : " ") + words[i]);
       i++;
       if (i >= words.length) clearInterval(interval);
-    }, 120);
+    }, 80);
     return () => clearInterval(interval);
   }, [text]);
 
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 min-h-[80px]">
+        <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.2, ease: "linear" }}>
+          <Brain size={20} className="text-[var(--accent-primary)]" />
+        </motion.div>
+        <motion.span
+          animate={{ opacity: [0.4, 1, 0.4] }}
+          transition={{ repeat: Infinity, duration: 1.5 }}
+          className="text-xs text-[var(--text-secondary)] font-medium"
+        >
+          Analyzing your trade...
+        </motion.span>
+      </div>
+    );
+  }
+
   return (
-    <div className="text-[var(--text-secondary)] font-medium leading-relaxed min-h-[80px] text-sm">
-      {displayedText}
-      <motion.span
-        animate={{ opacity: [0, 1, 0] }}
-        transition={{ repeat: Infinity, duration: 0.8 }}
-        className="inline-block w-2 h-4 ml-1 bg-[var(--accent-primary)] align-middle rounded-sm"
-      />
+    <div className="flex flex-col gap-3">
+      {/* Structured coaching output */}
+      {mentorData?.mistake && (
+        <AnimatePresence>
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="space-y-2"
+          >
+            <div className="p-2.5 rounded-lg bg-[var(--accent-down)]/5 border border-[var(--accent-down)]/10">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--accent-down)] block mb-1">❌ Mistake</span>
+              <span className="text-xs text-[var(--text-secondary)] leading-relaxed">{mentorData.mistake}</span>
+            </div>
+            {mentorData.reason && (
+              <div className="p-2.5 rounded-lg bg-[var(--accent-warning)]/5 border border-[var(--accent-warning)]/10">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--accent-warning)] block mb-1">🧠 Why</span>
+                <span className="text-xs text-[var(--text-secondary)] leading-relaxed">{mentorData.reason}</span>
+              </div>
+            )}
+            {mentorData.fix && (
+              <div className="p-2.5 rounded-lg bg-[var(--accent-up)]/5 border border-[var(--accent-up)]/10">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--accent-up)] block mb-1">✅ Fix</span>
+                <span className="text-xs text-[var(--text-secondary)] leading-relaxed">{mentorData.fix}</span>
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      )}
+
+      {/* Typewriter summary */}
+      <div className="text-[var(--text-secondary)] font-medium leading-relaxed min-h-[40px] text-sm">
+        {displayedText}
+        <motion.span
+          animate={{ opacity: [0, 1, 0] }}
+          transition={{ repeat: Infinity, duration: 0.8 }}
+          className="inline-block w-2 h-4 ml-1 bg-[var(--accent-primary)] align-middle rounded-sm"
+        />
+      </div>
+
+      {/* Score gauges */}
+      {mentorData?.scores && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5 }}
+          className="space-y-2.5 pt-2 border-t border-[var(--border-glass)]"
+        >
+          <ScoreGauge label="Discipline" value={mentorData.scores.discipline} icon={<Shield size={12} />} color="var(--accent-primary)" />
+          <ScoreGauge label="Risk Mgmt" value={mentorData.scores.riskManagement} icon={<ShieldAlert size={12} />} color="var(--accent-warning, #f59e0b)" />
+          <ScoreGauge label="Emotion" value={mentorData.scores.emotionalControl} icon={<Heart size={12} />} color="var(--accent-down, #ef4444)" />
+        </motion.div>
+      )}
     </div>
   );
 };
@@ -103,6 +199,15 @@ export default function ScenarioPage() {
   const [chartType, setChartType] = React.useState<ChartType>("3D Candles");
 
   const [mentorText, setMentorText] = React.useState("I am analyzing your trades. Keep an eye on market structure, and do not let fear override your discipline.");
+
+  // AI Mentor enhanced state
+  const [mentorLoading, setMentorLoading] = React.useState(false);
+  const [mentorData, setMentorData] = React.useState<{
+    mistake: string | null;
+    reason: string | null;
+    fix: string | null;
+    scores: MentorScores;
+  } | null>(null);
 
   // XP popup state
   const [xpDelta, setXpDelta] = React.useState(0);
@@ -255,7 +360,39 @@ export default function ScenarioPage() {
       setXpPopVisible(true);
       setTimeout(() => setXpPopVisible(false), 1200);
       
-      setMentorText(result.explanation ? result.explanation : `You placed a ${action} order. Let's see how it plays out.`);
+      // Fire Gemini AI Mentor call (non-blocking)
+      setMentorLoading(true);
+      setMentorText("Analyzing your trade...");
+      setMentorData(null);
+      fetch("/api/ai-mentor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          price: currentPrice,
+          candleIndex: currentIndex,
+          scenarioName: scenario.name,
+          behaviorTag: result.tag,
+          behaviorExplanation: result.explanation,
+          scoreDelta: result.scoreDelta,
+          recentTrades: sessionTrades,
+        }),
+      })
+        .then((res) => res.json())
+        .then((aiResult) => {
+          setMentorText(aiResult.summary || result.explanation || `You placed a ${action} order.`);
+          setMentorData({
+            mistake: aiResult.mistake,
+            reason: aiResult.reason,
+            fix: aiResult.fix,
+            scores: aiResult.scores ?? { discipline: 5, riskManagement: 5, emotionalControl: 5 },
+          });
+        })
+        .catch(() => {
+          setMentorText(result.explanation || `You placed a ${action} order. Let's see how it plays out.`);
+          setMentorData(null);
+        })
+        .finally(() => setMentorLoading(false));
 
       await loadTradesAndProfile();
     } catch (e) {
@@ -295,8 +432,8 @@ export default function ScenarioPage() {
   const visibleData = data.slice(0, visibleUpTo);
 
   return (
-    <main className="flex flex-col min-h-[calc(100vh-56px)] overflow-hidden">
-      <div className="w-full flex-1 flex flex-col lg:flex-row p-4 gap-4 xl:px-8 xl:py-6 max-h-[calc(100vh-56px)]">
+    <main className="flex flex-col min-h-screen pt-[64px] overflow-hidden">
+      <div className="w-full flex-1 flex flex-col lg:flex-row p-4 gap-4 xl:px-8 xl:py-6 max-h-[calc(100vh-64px)]">
         
         {/* LEFT COLUMN (22%) */}
         <div className="lg:w-[22%] flex flex-col gap-4">
@@ -455,12 +592,19 @@ export default function ScenarioPage() {
              </div>
           </GlassCard>
 
-          <GlassCard className="p-5 flex-1 flex flex-col">
+          <GlassCard className="p-5 flex-1 flex flex-col overflow-y-auto">
             <h3 className="text-sm font-bold uppercase tracking-widest text-[var(--text-secondary)] mb-4 flex items-center gap-2">
               <Cpu size={16} /> AI Mentor
+              {mentorLoading && (
+                <motion.div
+                  animate={{ scale: [1, 1.2, 1] }}
+                  transition={{ repeat: Infinity, duration: 1 }}
+                  className="w-2 h-2 rounded-full bg-[var(--accent-primary)] ml-auto"
+                />
+              )}
             </h3>
             
-            <AIMentor text={mentorText} />
+            <AIMentor text={mentorText} isLoading={mentorLoading} mentorData={mentorData} />
             
             <div className="mt-8 flex-1 relative flex flex-col items-center justify-end">
                {/* Behavior Badge stack drops in */}

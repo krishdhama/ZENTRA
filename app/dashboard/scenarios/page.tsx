@@ -30,7 +30,7 @@ export default function ScenariosPage() {
       y: 0,
       transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] }
     },
-  };
+  } as any;
 
   const SCENARIOS = [
     {

@@ -15,3 +15,5 @@ data/client_secret_*.json
 *.pem
 *.key
 
+# Local virtual environments
+venv/

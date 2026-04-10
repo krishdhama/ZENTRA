@@ -80,7 +80,7 @@ def rule_engine(data):
 
 def build_model():
     load_dotenv()
-    return ChatGoogleGenerativeAI(model="gemini-2.5-flash-lite", temperature=0)
+    return ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0)
 
 
 def build_prompt(system_prompt, data, flags=None, past_context=None):
@@ -159,5 +159,5 @@ def main():
     print(result.content)
 
 
-if __name__ == "__main__":
-    main()
+#if __name__ == "__main__":
+#    main()

@@ -159,5 +159,5 @@ def main():
     print(result.content)
 
 
-#if __name__ == "__main__":
-#    main()
+if __name__ == "__main__":
+    main()
